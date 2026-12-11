@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Collab</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f6f8;
+        --panel: #ffffff;
+        --text: #17202b;
+        --muted: #718096;
+        --border: #e3e8ee;
+        --accent: #3478f6;
+        --soft: #edf4ff;
+        --green: #16845b;
+        --red: #c23c48;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body.dark {
+        color-scheme: dark;
+        --bg: #10151c;
+        --panel: #19212b;
+        --text: #edf2f7;
+        --muted: #9aa9ba;
+        --border: #303b49;
+        --accent: #78aaff;
+        --soft: #202f46;
+        --green: #55c99b;
+        --red: #ff7c85;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        padding: 9px 13px;
+        border-radius: 9px;
+      }
+      button:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: var(--accent);
+        color: white;
+        border-color: var(--accent);
+      }
+      button.danger {
+        color: var(--red);
+      }
+      button.success {
+        color: var(--green);
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 11px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+      }
+      textarea {
+        min-height: 180px;
+        resize: vertical;
+        font-family: Consolas, monospace;
+      }
+      header {
+        max-width: 1100px;
+        margin: auto;
+        padding: 22px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 23px;
+      }
+      header p {
+        margin: 4px 0 0;
+        color: var(--muted);
+      }
+      main {
+        max-width: 1100px;
+        margin: auto;
+        padding: 0 20px 50px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 16px;
+        min-width: 0;
+      }
+      .panel h2 {
+        font-size: 17px;
+        margin: 0 0 14px;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .inline {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .inline input {
+        flex: 1;
+        min-width: 130px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .status {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .status.good {
+        color: var(--green);
+      }
+      .status.bad {
+        color: var(--red);
+      }
+      .file-info {
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow-wrap: anywhere;
+      }
+      .preview {
+        margin-top: 12px;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        border-radius: 9px;
+      }
+      .preview pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 12px;
+        border-radius: 9px;
+        max-height: 300px;
+        overflow: auto;
+      }
+      .revision {
+        border: 1px solid var(--border);
+        padding: 14px;
+        border-radius: 11px;
+        margin-top: 12px;
+      }
+      .revision h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .revision .note {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .revision img {
+        max-width: 100%;
+        max-height: 220px;
+        border-radius: 8px;
+        margin-top: 10px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 11px;
+        background: var(--soft);
+        color: var(--accent);
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 15px 0;
+      }
+      .hidden {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        header {
+          align-items: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Universal Collab <span class="badge">0.0.1</span>
+        </h1>
+        <p>Send files. Review revisions. Collaborate peer-to-peer.</p>
+      </div>
+      <button id="themeBtn">Toggle theme</button>
+    </header>
+    <main>
+      <section class="panel">
+        <h2>Connection</h2>
+        <div class="inline">
+          <input id="roomInput" placeholder="Enter room name">
+          <button class="primary" id="joinBtn">Join room</button>
+          <button id="leaveBtn" disabled>Leave</button>
+        </div>
+        <p id="connectionStatus" class="status">Not connected</p>
+        <p id="peerStatus" class="muted">No peers connected</p>
+      </section>
+      <div class="grid">
+        <section class="panel">
+          <h2>Send original file</h2>
+          <div class="stack">
+            <input type="file" id="originalInput">
+            <button class="primary" id="sendOriginalBtn" disabled>
+              Send original file
+            </button>
+            <p class="muted">
+              The selected file becomes the shared project's original file.
+            </p>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Current file</h2>
+          <div id="currentFileArea" class="muted">
+            No file received or selected yet.
+          </div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>TXT editor</h2>
+        <p class="muted">
+          Edit the current TXT file directly in your browser.
+          Save locally, then submit it as a revision.
+        </p>
+        <textarea id="txtEditor" placeholder="A TXT file will appear here..." disabled></textarea>
+        <div class="inline" style="margin-top:10px">
+          <button id="saveTxtBtn" disabled>Save text locally</button>
+          <button id="submitTxtBtn" class="primary" disabled>
+            Submit TXT revision
+          </button>
+        </div>
+        <p id="txtStatus" class="status">
+        </p>
+      </section>
+      <section class="panel">
+        <h2>Submit a revision</h2>
+        <div class="stack">
+          <input type="file" id="revisionInput">
+          <textarea id="revisionNote" placeholder="Optional note: What did you change?"></textarea>
+          <label class="muted">Optional screenshot</label>
+          <input type="file" id="screenshotInput" accept="image/*">
+          <button class="primary" id="submitRevisionBtn" disabled>
+            Submit revision
+          </button>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Revision requests</h2>
+        <p class="muted">
+          Incoming and outgoing revisions appear here.
+          Accept or reject a pending revision.
+        </p>
+        <div id="revisionList">
+          <p class="muted">No revisions yet.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Version history</h2>
+        <div id="historyList">
+          <p class="muted">No history yet.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Transfer log</h2>
+        <div id="log" class="muted">Ready.</div>
+      </section>
+    </main>
+    <script type="module">
+      import {
+        joinRoom
+      } from "https://esm.run/trystero";
+      const APP_ID = "com.exoo25.universal-collab";
+      const $ = id => document.getElementById(id);
+      const roomInput = $("roomInput");
+      const joinBtn = $("joinBtn");
+      const leaveBtn = $("leaveBtn");
+      const connectionStatus = $("connectionStatus");
+      const peerStatus = $("peerStatus");
+      const originalInput = $("originalInput");
+      const sendOriginalBtn = $("sendOriginalBtn");
+      const currentFileArea = $("currentFileArea");
+      const txtEditor = $("txtEditor");
+      const saveTxtBtn = $("saveTxtBtn");
+      const submitTxtBtn = $("submitTxtBtn");
+      const txtStatus = $("txtStatus");
+      const revisionInput = $("revisionInput");
+      const revisionNote = $("revisionNote");
+      const screenshotInput = $("screenshotInput");
+      const submitRevisionBtn = $("submitRevisionBtn");
+      const revisionList = $("revisionList");
+      const historyList = $("historyList");
+      const logArea = $("log");
+      let room = null;
+      let fileAction = null;
+      let screenshotAction = null;
+      let controlAction = null;
+      let myUserId = null;
+      let peers = new Set();
+      let currentFile = null;
+      let currentDocumentId = null;
+      let txtDraft = null;
+      const revisions = new Map();
+      const history = [];
+      function makeId() {
+        return crypto.randomUUID();
+      }
+      function log(message) {
+        const line = document.createElement("p");
+        line.textContent = `${new Date().toLocaleTimeString()} — ${message}`;
+        logArea.prepend(line);
+      }
+      function setConnection(message, type = "") {
+        connectionStatus.textContent = message;
+        connectionStatus.className = "status " + type;
+      }
+      function updateButtons() {
+        const connected = Boolean(room);
+        sendOriginalBtn.disabled = !connected;
+        submitRevisionBtn.disabled = !connected || !currentDocumentId;
+        submitTxtBtn.disabled = !connected || !currentDocumentId;
+        leaveBtn.disabled = !connected;
+        joinBtn.disabled = connected;
+      }
+      function updatePeers() {
+        peerStatus.textContent =
+          peers.size === 0 ?
+          "No other peers connected" :
+          `${peers.size} peer(s) connected`;
+      }
+      function addHistory(message) {
+        history.unshift({
+          message,
+          time: new Date().toLocaleString()
+        });
+        renderHistory();
+      }
+      function renderHistory() {
+        historyList.replaceChildren();
+        if (!history.length) {
+          historyList.textContent = "No history yet.";
+          historyList.className = "muted";
+          return;
+        }
+        historyList.className = "";
+        for (const item of history) {
+          const div = document.createElement("div");
+          div.className = "file-info";
+          const title = document.createElement("strong");
+          title.textContent = item.message;
+          const time = document.createElement("p");
+          time.className = "muted";
+          time.textContent = item.time;
+          div.append(title, time);
+          historyList.append(div);
+        }
+      }
+      function downloadFile(file) {
+        const url = URL.createObjectURL(file);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      function isTextFile(file) {
+        return file.name.toLowerCase().endsWith(".txt") ||
+          file.type === "text/plain";
+      }
+      function isImageFile(file) {
+        return file.type.startsWith("image/");
+      }
+      function showPreview(file, container) {
+        container.replaceChildren();
+        if (isImageFile(file)) {
+          const img = document.createElement("img");
+          const url = URL.createObjectURL(file);
+          img.src = url;
+          img.alt = file.name;
+          img.onload = () => URL.revokeObjectURL(url);
+          container.append(img);
+          return;
+        }
+        if (isTextFile(file)) {
+          const pre = document.createElement("pre");
+          const reader = new FileReader();
+          reader.onload = () => {
+            pre.textContent = String(reader.result);
+          };
+          reader.onerror = () => {
+            pre.textContent = "Could not read this TXT file.";
+          };
+          reader.readAsText(file);
+          container.append(pre);
+          return;
+        }
+        const message = document.createElement("p");
+        message.className = "muted";
+        message.textContent =
+          "Preview unavailable. Download this file to open it in its proper application.";
+        container.append(message);
+      }
+      function renderCurrentFile() {
+        currentFileArea.replaceChildren();
+        if (!currentFile) {
+          currentFileArea.textContent = "No current file.";
+          currentFileArea.className = "muted";
+          txtEditor.value = "";
+          txtEditor.disabled = true;
+          saveTxtBtn.disabled = true;
+          submitTxtBtn.disabled = true;
+          return;
+        }
+        currentFileArea.className = "";
+        const info = document.createElement("div");
+        info.className = "file-info";
+        const name = document.createElement("strong");
+        name.textContent = currentFile.name;
+        const details = document.createElement("p");
+        details.className = "muted";
+        details.textContent =
+          `${currentFile.size.toLocaleString()} bytes · ${currentFile.type || "Unknown type"}`;
+        const downloadBtn = document.createElement("button");
+        downloadBtn.textContent = "Download current file";
+        downloadBtn.onclick = () => downloadFile(currentFile);
+        const preview = document.createElement("div");
+        preview.className = "preview";
+        info.append(name, details, downloadBtn);
+        currentFileArea.append(info, preview);
+        showPreview(currentFile, preview);
+        if (isTextFile(currentFile)) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            txtEditor.value = String(reader.result);
+            txtDraft = txtEditor.value;
+          };
+          reader.readAsText(currentFile);
+          txtEditor.disabled = false;
+          saveTxtBtn.disabled = false;
+          submitTxtBtn.disabled = !room;
+          txtStatus.textContent = "TXT file ready to edit.";
+        } else {
+          txtEditor.value = "";
+          txtEditor.disabled = true;
+          saveTxtBtn.disabled = true;
+          submitTxtBtn.disabled = true;
+          txtStatus.textContent = "The current file is not a TXT file.";
+        }
+        updateButtons();
+      }
+      function setCurrentFile(file, documentId, historyMessage) {
+        currentFile = file;
+        currentDocumentId = documentId;
+        renderCurrentFile();
+        if (historyMessage) addHistory(historyMessage);
+      }
+      sendOriginalBtn.addEventListener("click", async () => {
+        const file = originalInput.files[0];
+        if (!file || !room) return;
+        const documentId = makeId();
+        
+        setCurrentFile(
+          file,
+          documentId,
+          `Original file selected: ${file.name}`
+        );
+        try {
+          log(`Sending original file: ${file.name}`);
+          await fileAction.send(file, {
+            metadata: {
+              kind: "original",
+              documentId,
+              name: file.name,
+              type: file.type,
+              size: file.size
+            },
+            onProgress: progress => {
+              setConnection(
+                `Sending original file: ${Math.round(progress * 100)}%`
+              );
+            }
+          });
+          setConnection("Original file sent.", "good");
+          log(`Original file sent: ${file.name}`);
+        } catch (error) {
+          console.error(error);
+          setConnection(`File send failed: ${error.message}`, "bad");
+          log(`Original file send failed: ${error.message}`);
+        }
+      });
+
+      saveTxtBtn.addEventListener("click", () => {
+        if (!currentFile || !isTextFile(currentFile)) return;
+        txtDraft = txtEditor.value;
+        currentFile = new File(
+          [txtDraft],
+          currentFile.name, {
+            type: "text/plain"
+          }
+        );
+        txtStatus.textContent = "Saved locally. Not sent to your peer.";
+        renderCurrentFile();
+        txtEditor.value = txtDraft;
+      });
+      submitTxtBtn.addEventListener("click", async () => {
+        if (!room || !currentFile || !isTextFile(currentFile)) return;
+        const file = new File(
+          [txtEditor.value],
+          currentFile.name, {
+            type: "text/plain"
+          }
+        );
+        await sendRevision(file);
+      });
+
+      submitRevisionBtn.addEventListener("click", async () => {
+        const file = revisionInput.files[0];
+        if (!file || !room || !currentDocumentId) return;
+        await sendRevision(file);
+      });
+      async function sendRevision(file) {
+        if (!room || !currentDocumentId) {
+          log("Cannot submit a revision: no current project file.");
+          return;
+        }
+        const revisionId = makeId();
+        const screenshot = screenshotInput.files[0] || null;
+        const revision = {
+          id: revisionId,
+          documentId: currentDocumentId,
+          file,
+          name: file.name,
+          note: revisionNote.value.trim(),
+          screenshot: null,
+          status: "Pending",
+          direction: "Outgoing",
+          sender: myUserId,
+          time: new Date().toLocaleString()
+        };
+        
+        revisions.set(revisionId, revision);
+        renderRevisions();
+        try {
+          log(`Sending revision: ${file.name}`);
+          await fileAction.send(file, {
+            metadata: {
+              kind: "revision",
+              revisionId,
+              documentId: currentDocumentId,
+              name: file.name,
+              type: file.type,
+              size: file.size,
+              note: revision.note
+            },
+            onProgress: progress => {
+              setConnection(
+                `Sending revision: ${Math.round(progress * 100)}%`
+              );
+            }
+          });
+          if (screenshot) {
+            await screenshotAction.send(screenshot, {
+              metadata: {
+                revisionId,
+                name: screenshot.name,
+                type: screenshot.type
+              }
+            });
+          }
+          setConnection("Revision submitted.", "good");
+          log(`Revision submitted: ${file.name}`);
+          addHistory(`Revision submitted: ${file.name}`);
+          revisionInput.value = "";
+          screenshotInput.value = "";
+          revisionNote.value = "";
+          renderRevisions();
+        } catch (error) {
+          console.error(error);
+          revision.status = "Send failed";
+          renderRevisions();
+          setConnection(`Revision failed: ${error.message}`, "bad");
+          log(`Revision failed: ${error.message}`);
+        }
+      }
+
+      function receiveOriginal(file, metadata, senderId) {
+        setCurrentFile(
+          file,
+          metadata.documentId,
+          `Received original file: ${file.name}`
+        );
+        log(`Received original file from ${senderId}: ${file.name}`);
+        setConnection("Original file received.", "good");
+      }
+      function receiveRevision(file, metadata, senderId) {
+        if (metadata.documentId !== currentDocumentId) {
+          log(`Ignored revision for a different document: ${file.name}`);
+          return;
+        }
+        const revision = {
+          id: metadata.revisionId,
+          documentId: metadata.documentId,
+          file,
+          name: metadata.name || file.name,
+          note: metadata.note || "",
+          screenshot: null,
+          status: "Pending",
+          direction: "Incoming",
+          sender: senderId,
+          time: new Date().toLocaleString()
+        };
+        revisions.set(revision.id, revision);
+        renderRevisions();
+        addHistory(`Revision received: ${file.name}`);
+        log(`Received revision from ${senderId}: ${file.name}`);
+        setConnection("New revision received!", "good");
+      }
+      fileActionPlaceholder();
+      function fileActionPlaceholder() {
+        
+      }
+
+      function receiveScreenshot(bytes, metadata) {
+        const revision = revisions.get(metadata.revisionId);
+        if (!revision) {
+          log("Received a screenshot before its revision file.");
+          return;
+        }
+        revision.screenshot = new File(
+          [bytes],
+          metadata.name || "revision-screenshot", {
+            type: metadata.type || "image/png"
+          }
+        );
+        renderRevisions();
+        log(`Screenshot received for ${revision.name}`);
+      }
+      
+      async function reviewRevision(revisionId, accepted) {
+        const revision = revisions.get(revisionId);
+        if (!revision || revision.status !== "Pending") return;
+        revision.status = accepted ? "Accepted" : "Rejected";
+        if (accepted) {
+          setCurrentFile(
+            revision.file,
+            revision.documentId,
+            `Accepted revision: ${revision.name}`
+          );
+        }
+        renderRevisions();
+        try {
+          await controlAction.send({
+            type: "review",
+            revisionId,
+            documentId: revision.documentId,
+            accepted,
+            reviewer: myUserId
+          });
+        } catch (error) {
+          log(`Could not notify peer: ${error.message}`);
+        }
+        addHistory(
+          `${accepted ? "Accepted" : "Rejected"} revision: ${revision.name}`
+        );
+        log(`${revision.name} was ${accepted ? "accepted" : "rejected"}.`);
+      }
+      function receiveReview(data) {
+        const revision = revisions.get(data.revisionId);
+        if (!revision) {
+          log("Received a review for an unknown revision.");
+          return;
+        }
+        revision.status = data.accepted ? "Accepted" : "Rejected";
+        if (data.accepted) {
+          setCurrentFile(
+            revision.file,
+            revision.documentId,
+            `Peer accepted revision: ${revision.name}`
+          );
+        }
+        renderRevisions();
+        addHistory(
+          `Peer ${data.accepted ? "accepted" : "rejected"}: ${revision.name}`
+        );
+        log(`Peer ${data.accepted ? "accepted" : "rejected"} ${revision.name}.`);
+      }
+      
+      function renderRevisions() {
+        revisionList.replaceChildren();
+        if (!revisions.size) {
+          revisionList.textContent = "No revisions yet.";
+          revisionList.className = "muted";
+          return;
+        }
+        revisionList.className = "";
+        for (const revision of [...revisions.values()].reverse()) {
+          const card = document.createElement("div");
+          card.className = "revision";
+          const title = document.createElement("h3");
+          title.textContent = revision.name;
+          const status = document.createElement("span");
+          status.className = "badge";
+          status.textContent = `${revision.direction} · ${revision.status}`;
+          const note = document.createElement("p");
+          note.className = "note muted";
+          note.textContent = revision.note || "No note attached.";
+          const time = document.createElement("p");
+          time.className = "muted";
+          time.textContent = revision.time;
+          const downloadBtn = document.createElement("button");
+          downloadBtn.textContent = "Download revision";
+          downloadBtn.onclick = () => downloadFile(revision.file);
+          const preview = document.createElement("div");
+          preview.className = "preview";
+          showPreview(revision.file, preview);
+          card.append(title, status, note, time, downloadBtn, preview);
+          if (revision.screenshot) {
+            const screenshotLabel = document.createElement("p");
+            screenshotLabel.className = "muted";
+            screenshotLabel.textContent = "Attached screenshot:";
+            const img = document.createElement("img");
+            const url = URL.createObjectURL(revision.screenshot);
+            img.src = url;
+            img.onload = () => URL.revokeObjectURL(url);
+            card.append(screenshotLabel, img);
+          }
+          if (revision.status === "Pending") {
+            const actions = document.createElement("div");
+            actions.className = "inline";
+            actions.style.marginTop = "12px";
+            const acceptBtn = document.createElement("button");
+            acceptBtn.className = "success";
+            acceptBtn.textContent = "Accept";
+            acceptBtn.onclick = () => reviewRevision(revision.id, true);
+            const rejectBtn = document.createElement("button");
+            rejectBtn.className = "danger";
+            rejectBtn.textContent = "Reject";
+            rejectBtn.onclick = () => reviewRevision(revision.id, false);
+            actions.append(acceptBtn, rejectBtn);
+            card.append(actions);
+          }
+          revisionList.append(card);
+        }
+      }
+
+      joinBtn.addEventListener("click", async () => {
+        const roomName = roomInput.value.trim();
+        if (!roomName) {
+          alert("Enter a room name first.");
+          return;
+        }
+        try {
+          setConnection("Connecting...");
+          room = joinRoom({
+              appId: APP_ID
+            },
+            roomName
+          );
+          fileAction = room.makeAction("uc-files");
+          screenshotAction = room.makeAction("uc-screenshots");
+          controlAction = room.makeAction("uc-controls");
+          const self = await room.getSelf();
+          myUserId = self.userId;
+          fileAction.onReceive(({
+            byteLength,
+            metadata
+          }) => {
+            
+            const maxBytes = 50 * 1024 * 1024;
+            if (byteLength > maxBytes) {
+              log(`Rejected oversized transfer: ${metadata?.name || "unknown file"}`);
+              return false;
+            }
+            return true;
+          });
+          fileAction.onReceiveProgress((progress, context) => {
+            const name = context.metadata?.name || "file";
+            setConnection(
+              `Receiving ${name}: ${Math.round(progress * 100)}%`
+            );
+          });
+          fileAction.onMessage((bytes, context) => {
+            const metadata = context.metadata || {};
+            const senderId = context.userId;
+            const file = new File(
+              [bytes],
+              metadata.name || "received-file", {
+                type: metadata.type || "application/octet-stream"
+              }
+            );
+            if (metadata.kind === "original") {
+              receiveOriginal(file, metadata, senderId);
+            }
+            if (metadata.kind === "revision") {
+              receiveRevision(file, metadata, senderId);
+            }
+          });
+          screenshotAction.onMessage((bytes, context) => {
+            receiveScreenshot(bytes, context.metadata || {});
+          });
+          controlAction.onMessage(data => {
+            if (data?.type === "review") {
+              receiveReview(data);
+            }
+          });
+          room.onUserJoin(({
+            userId
+          }) => {
+            peers.add(userId);
+            updatePeers();
+            log(`Peer joined: ${userId}`);
+          });
+          room.onUserLeave(({
+            userId
+          }) => {
+            peers.delete(userId);
+            updatePeers();
+            log(`Peer left: ${userId}`);
+          });
+          room.onError(error => {
+            console.error(error);
+            log(`Room error: ${error.message || error.code || "Unknown error"}`);
+          });
+          peers = new Set(Object.keys(room.getUsers()));
+          updatePeers();
+          setConnection(`Connected to room: ${roomName}`, "good");
+          log(`Joined room: ${roomName}`);
+          updateButtons();
+        } catch (error) {
+          console.error(error);
+          setConnection(`Connection failed: ${error.message}`, "bad");
+          log(`Connection failed: ${error.message}`);
+          room = null;
+          updateButtons();
+        }
+      });
+      leaveBtn.addEventListener("click", async () => {
+        if (!room) return;
+        try {
+          await room.leave();
+        } catch (error) {
+          console.error(error);
+        }
+        room = null;
+        fileAction = null;
+        screenshotAction = null;
+        controlAction = null;
+        peers.clear();
+        updatePeers();
+        updateButtons();
+        setConnection("Disconnected.");
+        log("Left room.");
+      });
+
+      $("themeBtn").addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+      });
+
+      updateButtons();
+      renderCurrentFile();
+      renderRevisions();
+      renderHistory();
+      log("Universal Collab CAME TO EXISTANCE IN A JOBLESS WORLD");
+    </script>
+  </body>
+</html>
