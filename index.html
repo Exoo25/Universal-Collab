@@ -224,7 +224,7 @@
   <body>
     <header>
       <div>
-        <h1>Universal Collab <span class="badge">0.0.1</span>
+        <h1>Universal Collab <span class="badge">0.0.2</span>
         </h1>
         <p>Send files. Review revisions. Collaborate peer-to-peer.</p>
       </div>
@@ -234,7 +234,9 @@
       <section class="panel">
         <h2>Connection</h2>
         <div class="inline">
-          <input id="roomInput" placeholder="Enter room name">
+          <input id="roomInput" placeholder="Enter a room name or invite code">
+          <button id="createRoomBtn">Generate invite code</button>
+          <button id="copyRoomBtn" disabled>Copy invite code</button>
           <button class="primary" id="joinBtn">Join room</button>
           <button id="leaveBtn" disabled>Leave</button>
         </div>
@@ -313,10 +315,12 @@
     <script type="module">
       import {
         joinRoom
-      } from "https://esm.run/trystero";
+      } from "https\://esm.run/trystero";
       const APP_ID = "com.exoo25.universal-collab";
       const $ = id => document.getElementById(id);
       const roomInput = $("roomInput");
+      const createRoomBtn = $("createRoomBtn");
+      const copyRoomBtn = $("copyRoomBtn");
       const joinBtn = $("joinBtn");
       const leaveBtn = $("leaveBtn");
       const connectionStatus = $("connectionStatus");
@@ -787,6 +791,44 @@
         }
       }
 
+      createRoomBtn.addEventListener("click", () => {
+        const baseName = roomInput.value.trim();
+
+        if (!baseName) {
+          alert("Enter a room name first.");
+          roomInput.focus();
+          return;
+        }
+
+        // Generate a six-digit suffix, keeping leading zeroes if any.
+        const randomValues = new Uint32Array(1);
+        crypto.getRandomValues(randomValues);
+        const roomNumber = String(randomValues[0] % 1000000).padStart(6, "0");
+        const inviteCode = `${baseName}_${roomNumber}`;
+
+        roomInput.value = inviteCode;
+        copyRoomBtn.disabled = false;
+        log(`Generated invite code: ${inviteCode}`);
+      });
+
+      copyRoomBtn.addEventListener("click", async () => {
+        const inviteCode = roomInput.value.trim();
+        if (!inviteCode) return;
+
+        try {
+          await navigator.clipboard.writeText(inviteCode);
+          const oldText = copyRoomBtn.textContent;
+          copyRoomBtn.textContent = "Copied!";
+          log("Invite code copied to clipboard.");
+          setTimeout(() => {
+            copyRoomBtn.textContent = oldText;
+          }, 1500);
+        } catch (error) {
+          console.error(error);
+          alert("Clipboard access failed. Select and copy the invite code manually.");
+        }
+      });
+
       joinBtn.addEventListener("click", async () => {
         const roomName = roomInput.value.trim();
         if (!roomName) {
@@ -796,10 +838,8 @@
         try {
           setConnection("Connecting...");
           room = joinRoom({
-              appId: APP_ID
-            },
-            roomName
-          );
+  appId: APP_ID,
+}, roomName);
           fileAction = room.makeAction("uc-files");
           screenshotAction = room.makeAction("uc-screenshots");
           controlAction = room.makeAction("uc-controls");
@@ -908,3 +948,4 @@
     </script>
   </body>
 </html>
+
