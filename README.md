@@ -9,6 +9,7 @@
 
 ### Changelogs
 > 06/12/2026 CREATED
+
 > 20/12/2026 Added invite code (NAME_######)
 
 ### Just smthing small :)
