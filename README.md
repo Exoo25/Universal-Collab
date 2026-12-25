@@ -12,4 +12,6 @@
 
 > 20/12/2026 Added invite code (NAME_######)
 
+> 25/12/2026 Added rename file and winter theme
+
 ### Just smthing small :)
